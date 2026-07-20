@@ -1,0 +1,147 @@
+# ==========================================================
+# Quant Trading Engine Configuration
+# ==========================================================
+
+project:
+
+  name: "Quant Trading Engine"
+
+  version: "1.0.0"
+
+# ==========================================================
+# Database
+# ==========================================================
+
+database:
+
+  path: "data/market.db"
+
+# ==========================================================
+# Data Collection
+# ==========================================================
+
+collectors:
+
+  interval_minutes: 60
+
+  history_days: 3650
+
+# ==========================================================
+# API Configuration
+# API keys are loaded from .env
+# ==========================================================
+
+api:
+
+  alpha_vantage:
+
+    enabled: true
+
+  finnhub:
+
+    enabled: false
+
+  fred:
+
+    enabled: true
+
+  newsapi:
+
+    enabled: false
+
+  coingecko:
+
+    enabled: true
+
+# ==========================================================
+# Feature Engineering
+# ==========================================================
+
+features:
+
+  technical:
+
+    sma:
+
+      - 20
+      - 50
+      - 200
+
+    ema:
+
+      - 12
+      - 26
+
+    rsi_period: 14
+
+    macd:
+
+      fast: 12
+
+      slow: 26
+
+      signal: 9
+
+# ==========================================================
+# Machine Learning Models
+# ==========================================================
+
+models:
+
+  linear:
+
+    enabled: true
+
+  random_forest:
+
+    enabled: true
+
+    n_estimators: 200
+
+    max_depth: null
+
+    random_state: 42
+
+  xgboost:
+
+    enabled: true
+
+    n_estimators: 300
+
+    learning_rate: 0.05
+
+    max_depth: 6
+
+    random_state: 42
+
+# ==========================================================
+# Backtesting
+# ==========================================================
+
+backtesting:
+
+  initial_cash: 10000
+
+  buy_threshold: 0.005
+
+  sell_threshold: -0.005
+
+# ==========================================================
+# Logging
+# ==========================================================
+
+logging:
+
+  level: INFO
+
+# ==========================================================
+# Output
+# ==========================================================
+
+output:
+
+  save_predictions: true
+
+  save_backtests: true
+
+  save_feature_importance: true
