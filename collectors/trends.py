@@ -13,7 +13,7 @@ from __future__ import annotations
 from pytrends.request import TrendReq
 
 from collectors.base import BaseCollector
-from collectors.result import CollectorResult
+from collectors.results import CollectorResult
 
 
 class TrendsCollector(BaseCollector):
@@ -25,7 +25,11 @@ class TrendsCollector(BaseCollector):
     @property
     def keywords(self):
 
-        return self.collector_config.get(
+        return self.config.get("collectors", {}).get(
+
+            "trends", {}
+
+        ).get(
 
             "keywords",
 
@@ -48,7 +52,11 @@ class TrendsCollector(BaseCollector):
     @property
     def timeframe(self):
 
-        return self.collector_config.get(
+        return self.config.get("collectors", {}).get(
+
+            "trends", {}
+
+        ).get(
 
             "timeframe",
 
@@ -61,7 +69,11 @@ class TrendsCollector(BaseCollector):
     @property
     def geo(self):
 
-        return self.collector_config.get(
+        return self.config.get("collectors", {}).get(
+
+            "trends", {}
+
+        ).get(
 
             "geo",
 

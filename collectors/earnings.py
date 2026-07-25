@@ -12,8 +12,10 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
+import urllib.parse
+
 from collectors.base import BaseCollector
-from collectors.result import CollectorResult
+from collectors.results import CollectorResult
 
 
 class EarningsCollector(BaseCollector):
@@ -27,14 +29,18 @@ class EarningsCollector(BaseCollector):
     @property
     def api_key(self):
 
-        return self.collector_config["api_key"]
+        return self.config.get("collectors", {}).get("earnings", {}).get("api_key", "")
 
     # --------------------------------------------------
 
     @property
     def days_ahead(self):
 
-        return self.collector_config.get(
+        return self.config.get("collectors", {}).get(
+
+            "earnings", {}
+
+        ).get(
 
             "days_ahead",
 
@@ -80,25 +86,19 @@ class EarningsCollector(BaseCollector):
 
         end = start + timedelta(days=self.days_ahead)
 
-        response = await self.client.get(
+        params = {
 
-            f"{self.BASE_URL}/earning_calendar",
+            "from": start.isoformat(),
 
-            params={
+            "to": end.isoformat(),
 
-                "from": start.isoformat(),
+            "apikey": self.api_key,
 
-                "to": end.isoformat(),
+        }
 
-                "apikey": self.api_key,
+        url = f"{self.BASE_URL}/earning_calendar?{urllib.parse.urlencode(params)}"
 
-            },
-
-        )
-
-        response.raise_for_status()
-
-        payload = response.json()
+        payload = self.get_json(url)
 
         earnings = []
 

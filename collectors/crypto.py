@@ -11,8 +11,10 @@ Author: Milo Norman
 
 from __future__ import annotations
 
+import urllib.parse
+
 from collectors.base import BaseCollector
-from collectors.result import CollectorResult
+from collectors.results import CollectorResult
 
 
 class CryptoCollector(BaseCollector):
@@ -26,7 +28,11 @@ class CryptoCollector(BaseCollector):
     @property
     def coins(self):
 
-        return self.collector_config.get(
+        return self.config.get("collectors", {}).get(
+
+            "crypto", {}
+
+        ).get(
 
             "coins",
 
@@ -47,7 +53,11 @@ class CryptoCollector(BaseCollector):
     @property
     def currency(self):
 
-        return self.collector_config.get(
+        return self.config.get("collectors", {}).get(
+
+            "crypto", {}
+
+        ).get(
 
             "currency",
 
@@ -111,28 +121,22 @@ class CryptoCollector(BaseCollector):
 
     async def _markets(self):
 
-        response = await self.client.get(
+        params = {
 
-            f"{self.BASE_URL}/coins/markets",
+            "vs_currency": self.currency,
 
-            params={
+            "ids": ",".join(self.coins),
 
-                "vs_currency": self.currency,
+            "order": "market_cap_desc",
 
-                "ids": ",".join(self.coins),
+            "per_page": len(self.coins),
 
-                "order": "market_cap_desc",
+            "page": 1,
 
-                "per_page": len(self.coins),
+            "sparkline": "false",
 
-                "page": 1,
+        }
 
-                "sparkline": "false",
+        url = f"{self.BASE_URL}/coins/markets?{urllib.parse.urlencode(params)}"
 
-            },
-
-        )
-
-        response.raise_for_status()
-
-        return response.json()
+        return self.get_json(url)

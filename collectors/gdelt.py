@@ -11,8 +11,10 @@ Author: Milo Norman
 
 from __future__ import annotations
 
+import urllib.parse
+
 from collectors.base import BaseCollector
-from collectors.result import CollectorResult
+from collectors.results import CollectorResult
 
 
 class GDELTCollector(BaseCollector):
@@ -26,7 +28,11 @@ class GDELTCollector(BaseCollector):
     @property
     def queries(self):
 
-        return self.collector_config.get(
+        return self.config.get("collectors", {}).get(
+
+            "gdelt", {}
+
+        ).get(
 
             "queries",
 
@@ -47,7 +53,11 @@ class GDELTCollector(BaseCollector):
     @property
     def max_articles(self):
 
-        return self.collector_config.get(
+        return self.config.get("collectors", {}).get(
+
+            "gdelt", {}
+
+        ).get(
 
             "max_articles",
 
@@ -101,29 +111,23 @@ class GDELTCollector(BaseCollector):
 
     ):
 
-        response = await self.client.get(
+        params = {
 
-            self.BASE_URL,
+            "query": query,
 
-            params={
+            "mode": "ArtList",
 
-                "query": query,
+            "format": "json",
 
-                "mode": "ArtList",
+            "maxrecords": self.max_articles,
 
-                "format": "json",
+            "sort": "DateDesc",
 
-                "maxrecords": self.max_articles,
+        }
 
-                "sort": "DateDesc",
+        url = f"{self.BASE_URL}?{urllib.parse.urlencode(params)}"
 
-            },
-
-        )
-
-        response.raise_for_status()
-
-        payload = response.json()
+        payload = self.get_json(url)
 
         articles = []
 

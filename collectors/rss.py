@@ -14,7 +14,7 @@ from __future__ import annotations
 import xml.etree.ElementTree as ET
 
 from collectors.base import BaseCollector
-from collectors.result import CollectorResult
+from collectors.results import CollectorResult
 
 
 class RSSCollector(BaseCollector):
@@ -26,7 +26,11 @@ class RSSCollector(BaseCollector):
     @property
     def feeds(self):
 
-        return self.collector_config.get(
+        return self.config.get("collectors", {}).get(
+
+            "rss", {}
+
+        ).get(
 
             "feeds",
 
@@ -47,7 +51,11 @@ class RSSCollector(BaseCollector):
     @property
     def max_articles(self):
 
-        return self.collector_config.get(
+        return self.config.get("collectors", {}).get(
+
+            "rss", {}
+
+        ).get(
 
             "max_articles",
 
@@ -119,7 +127,7 @@ class RSSCollector(BaseCollector):
 
     ):
 
-        response = await self.client.get(url)
+        response = self.session.get(url, timeout=20)
 
         response.raise_for_status()
 

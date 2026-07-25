@@ -17,6 +17,48 @@ import math
 from features.base import BaseFeature
 
 
+def generate_features(row: dict) -> dict:
+    """
+    Generate technical features from current row data.
+
+    This is a synchronous wrapper for immediate use in main.py.
+    For more advanced feature engineering, use TechnicalFeature class
+    with async/await and storage manager.
+
+    Parameters
+    ----------
+    row : dict
+        Current data row with price fields from collectors
+
+    Returns
+    -------
+    dict
+        Dictionary of computed technical indicators
+    """
+    features = {}
+
+    # Find all price fields (fields ending with _close)
+    close_keys = [
+        key for key in row.keys()
+        if key.endswith("_close") and isinstance(row[key], (int, float))
+    ]
+
+    for close_key in close_keys:
+        ticker = close_key.replace("_close", "")
+
+        # Try to get price data
+        price = row.get(close_key)
+
+        if price is None or not isinstance(price, (int, float)):
+            continue
+
+        # For simple features with single datapoint, use placeholder values
+        # In a real scenario, you'd have historical data
+        features[f"{ticker}_last_close"] = price
+
+    return features
+
+
 class TechnicalFeature(BaseFeature):
 
     name = "technical"

@@ -13,7 +13,7 @@ from __future__ import annotations
 from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
 
 from collectors.base import BaseCollector
-from collectors.result import CollectorResult
+from collectors.results import CollectorResult
 
 
 class SentimentCollector(BaseCollector):

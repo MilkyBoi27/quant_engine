@@ -1,5 +1,5 @@
 """
-collectors/result.py
+collectors/results.py
 
 Standard result object returned by every collector.
 

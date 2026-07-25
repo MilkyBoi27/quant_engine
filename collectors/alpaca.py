@@ -13,7 +13,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from collectors.base import BaseCollector
-from collectors.result import CollectorResult
+from collectors.results import CollectorResult
 
 
 class AlpacaCollector(BaseCollector):
@@ -27,21 +27,21 @@ class AlpacaCollector(BaseCollector):
     @property
     def api_key(self):
 
-        return self.collector_config["api_key"]
+        return self.config.get("collectors", {}).get("alpaca", {}).get("api_key")
 
     # --------------------------------------------------
 
     @property
     def secret_key(self):
 
-        return self.collector_config["secret_key"]
+        return self.config.get("collectors", {}).get("alpaca", {}).get("secret_key")
 
     # --------------------------------------------------
 
     @property
     def symbols(self):
 
-        return self.collector_config.get(
+        return self.config.get("collectors", {}).get("alpaca", {}).get(
 
             "symbols",
 
@@ -54,7 +54,7 @@ class AlpacaCollector(BaseCollector):
     @property
     def timeframe(self):
 
-        return self.collector_config.get(
+        return self.config.get("collectors", {}).get("alpaca", {}).get(
 
             "timeframe",
 
@@ -150,14 +150,12 @@ class AlpacaCollector(BaseCollector):
 
         )
 
-        response = await self.client.get(
+        response = self.get_json(
 
             endpoint,
 
+            headers=self.default_headers()
+
         )
 
-        response.raise_for_status()
-
-        payload = response.json()
-
-        return payload.get("bar")
+        return response.get("bar")

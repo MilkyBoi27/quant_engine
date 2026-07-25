@@ -12,7 +12,7 @@ Author: Milo Norman
 from __future__ import annotations
 
 from collectors.base import BaseCollector
-from collectors.result import CollectorResult
+from collectors.results import CollectorResult
 
 
 class WeatherCollector(BaseCollector):
@@ -26,14 +26,14 @@ class WeatherCollector(BaseCollector):
     @property
     def api_key(self):
 
-        return self.collector_config["api_key"]
+        return self.config.get("collectors", {}).get("weather", {}).get("api_key")
 
     # --------------------------------------------------
 
     @property
     def locations(self):
 
-        return self.collector_config.get(
+        return self.config.get("collectors", {}).get("weather", {}).get(
 
             "locations",
 
@@ -141,22 +141,22 @@ class WeatherCollector(BaseCollector):
 
     ):
 
-        response = await self.client.get(
+        url = self.BASE_URL
 
-            self.BASE_URL,
+        import urllib.parse
 
-            params={
+        query_string = urllib.parse.urlencode({
 
-                "q": location,
+            "q": location,
 
-                "appid": self.api_key,
+            "appid": self.api_key,
 
-                "units": "metric",
+            "units": "metric",
 
-            },
+        })
 
-        )
+        full_url = f"{url}?{query_string}"
 
-        response.raise_for_status()
+        response = self.get_json(full_url)
 
-        return response.json()
+        return response

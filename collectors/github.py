@@ -12,7 +12,7 @@ Author: Milo Norman
 from __future__ import annotations
 
 from collectors.base import BaseCollector
-from collectors.result import CollectorResult
+from collectors.results import CollectorResult
 
 
 class GitHubCollector(BaseCollector):
@@ -26,14 +26,14 @@ class GitHubCollector(BaseCollector):
     @property
     def token(self):
 
-        return self.collector_config.get("token")
+        return self.config.get("collectors", {}).get("github", {}).get("token")
 
     # --------------------------------------------------
 
     @property
     def repositories(self):
 
-        return self.collector_config.get(
+        return self.config.get("collectors", {}).get("github", {}).get(
 
             "repositories",
 
@@ -131,12 +131,8 @@ class GitHubCollector(BaseCollector):
 
     ):
 
-        response = await self.client.get(
+        url = f"{self.BASE_URL}/repos/{repository}"
 
-            f"{self.BASE_URL}/repos/{repository}"
+        response = self.get_json(url, headers=self.default_headers())
 
-        )
-
-        response.raise_for_status()
-
-        return response.json()
+        return response

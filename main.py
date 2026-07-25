@@ -30,18 +30,19 @@ import yaml
 import logging
 import datetime
 import traceback
+import asyncio
 
 
 from pathlib import Path
 
 
-from collectors.alpaca import AlpacaFetcher
-from collectors.fred import FredFetcher
-from collectors.sec import SECFetcher
-from collectors.news import NewsFetcher
-from collectors.weather import WeatherFetcher
-from collectors.github import GithubFetcher
-from collectors.sentiment import SentimentFetcher
+from collectors.alpaca import AlpacaCollector
+from collectors.fred import FredCollector
+from collectors.sec import SECCollector
+from collectors.news import NewsCollector
+from collectors.weather import WeatherCollector
+from collectors.github import GitHubCollector
+from collectors.sentiment import SentimentCollector
 
 
 from features.validation import validate_row
@@ -104,34 +105,34 @@ class DataEngine:
         self.sources={
 
             "alpaca":
-                AlpacaFetcher(config),
+                AlpacaCollector(config),
 
             "fred":
-                FredFetcher(config),
+                FredCollector(config),
 
             "sec":
-                SECFetcher(config),
+                SECCollector(config),
 
             "news":
-                NewsFetcher(config),
+                NewsCollector(config),
 
             "weather":
-                WeatherFetcher(config),
+                WeatherCollector(config),
 
             "github":
-                GithubFetcher(config),
+                GitHubCollector(config),
 
             "sentiment":
-                SentimentFetcher(config)
+                SentimentCollector(config)
 
         }
 
 
 
-    def collect(self):
+    async def collect(self):
 
         """
-        Collect every enabled datasource.
+        Collect every enabled datasource (async).
         """
 
         row={}
@@ -157,7 +158,7 @@ class DataEngine:
                 )
 
 
-                data=source.fetch()
+                data=await source.fetch()
 
 
                 if not data:
@@ -167,7 +168,10 @@ class DataEngine:
                     )
 
 
-                row.update(data)
+                if hasattr(data, 'features'):
+                    row.update(data.features)
+                else:
+                    row.update(data)
 
 
             except Exception as e:
@@ -190,7 +194,7 @@ class DataEngine:
 # -------------------------------------------------
 
 
-def run():
+async def run_async():
 
 
     logger.info(
@@ -251,7 +255,7 @@ def run():
             )
 
 
-            row,errors=engine.collect()
+            row,errors=await engine.collect()
 
 
 
@@ -328,9 +332,20 @@ def run():
         )
 
 
-        time.sleep(
+        await asyncio.sleep(
             sleep
         )
+
+
+def run():
+    """
+    Entry point - runs async event loop.
+    """
+    try:
+        asyncio.run(run_async())
+    except KeyboardInterrupt:
+        logger.info("Shutting down gracefully")
+        sys.exit(0)
 
 
 

@@ -11,7 +11,7 @@ Author: Milo Norman
 from __future__ import annotations
 
 from collectors.base import BaseCollector
-from collectors.result import CollectorResult
+from collectors.results import CollectorResult
 
 
 class SECCollector(BaseCollector):
@@ -25,7 +25,7 @@ class SECCollector(BaseCollector):
     @property
     def companies(self):
 
-        return self.collector_config.get(
+        return self.config.get("collectors", {}).get("sec", {}).get(
 
             "companies",
 
@@ -46,7 +46,7 @@ class SECCollector(BaseCollector):
     @property
     def user_agent(self):
 
-        return self.collector_config["user_agent"]
+        return self.config.get("collectors", {}).get("sec", {}).get("user_agent", "QuantEngine/1.0")
 
     # --------------------------------------------------
 
@@ -55,19 +55,6 @@ class SECCollector(BaseCollector):
         articles = []
 
         metadata = {}
-
-        # SEC requires a User-Agent header
-        self.client.headers.update(
-
-            {
-
-                "User-Agent": self.user_agent,
-
-                "Accept": "application/json",
-
-            }
-
-        )
 
         for ticker, cik in self.companies.items():
 
@@ -107,15 +94,19 @@ class SECCollector(BaseCollector):
 
         cik = str(cik).zfill(10)
 
-        response = await self.client.get(
+        url = f"{self.BASE_URL}/CIK{cik}.json"
 
-            f"{self.BASE_URL}/CIK{cik}.json"
+        headers = {
 
-        )
+            "User-Agent": self.user_agent,
 
-        response.raise_for_status()
+            "Accept": "application/json",
 
-        payload = response.json()
+        }
+
+        response = self.get_json(url, headers=headers)
+
+        payload = response
 
         recent = payload["filings"]["recent"]
 

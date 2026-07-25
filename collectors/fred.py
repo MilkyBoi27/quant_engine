@@ -12,7 +12,7 @@ Author: Milo Norman
 from __future__ import annotations
 
 from collectors.base import BaseCollector
-from collectors.result import CollectorResult
+from collectors.results import CollectorResult
 
 
 class FredCollector(BaseCollector):
@@ -26,14 +26,14 @@ class FredCollector(BaseCollector):
     @property
     def api_key(self):
 
-        return self.collector_config["api_key"]
+        return self.config.get("collectors", {}).get("fred", {}).get("api_key")
 
     # --------------------------------------------------
 
     @property
     def series(self):
 
-        return self.collector_config.get(
+        return self.config.get("collectors", {}).get("fred", {}).get(
 
             "series",
 
@@ -113,31 +113,31 @@ class FredCollector(BaseCollector):
 
     ):
 
-        response = await self.client.get(
+        params = {
 
-            f"{self.BASE_URL}/series/observations",
+            "series_id": series_id,
 
-            params={
+            "api_key": self.api_key,
 
-                "series_id": series_id,
+            "file_type": "json",
 
-                "api_key": self.api_key,
+            "sort_order": "desc",
 
-                "file_type": "json",
+            "limit": 1,
 
-                "sort_order": "desc",
+        }
 
-                "limit": 1,
+        query_string = "&".join(
 
-            },
+            f"{k}={v}" for k, v in params.items()
 
         )
 
-        response.raise_for_status()
+        url = f"{self.BASE_URL}/series/observations?{query_string}"
 
-        payload = response.json()
+        response = self.get_json(url)
 
-        observations = payload.get(
+        observations = response.get(
 
             "observations",
 

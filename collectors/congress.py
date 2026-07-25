@@ -11,7 +11,7 @@ Author: Milo Norman
 from __future__ import annotations
 
 from collectors.base import BaseCollector
-from collectors.result import CollectorResult
+from collectors.results import CollectorResult
 
 
 class CongressCollector(BaseCollector):
@@ -25,14 +25,14 @@ class CongressCollector(BaseCollector):
     @property
     def api_key(self):
 
-        return self.collector_config["api_key"]
+        return self.config.get("collectors", {}).get("congress", {}).get("api_key")
 
     # --------------------------------------------------
 
     @property
     def page_size(self):
 
-        return self.collector_config.get(
+        return self.config.get("collectors", {}).get("congress", {}).get(
 
             "page_size",
 
@@ -74,27 +74,20 @@ class CongressCollector(BaseCollector):
 
     async def _latest_trades(self):
 
-        response = await self.client.get(
+        import urllib.parse
+        params = {
+            "page_size": self.page_size,
+        }
+        query_string = urllib.parse.urlencode(params)
+        url = f"{self.BASE_URL}?{query_string}"
 
-            self.BASE_URL,
+        headers = {
+            "Authorization": f"Token {self.api_key}",
+        }
 
-            headers={
+        response = self.get_json(url, headers=headers)
 
-                "Authorization": f"Token {self.api_key}",
-
-            },
-
-            params={
-
-                "page_size": self.page_size,
-
-            },
-
-        )
-
-        response.raise_for_status()
-
-        payload = response.json()
+        payload = response
 
         trades = []
 
