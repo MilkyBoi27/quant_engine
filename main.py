@@ -35,6 +35,7 @@ import asyncio
 
 from pathlib import Path
 
+from dotenv import load_dotenv
 
 from collectors.alpaca import AlpacaCollector
 from collectors.fred import FredCollector
@@ -57,16 +58,80 @@ from storage.parquet import save_row
 # CONFIG
 # -------------------------------------------------
 
-CONFIG_FILE="config.yaml"
+CONFIG_FILE = "config.yaml"
+
+load_dotenv()
+
+
+import re
+
+
+def _resolve_env(obj):
+    """
+    Recursively replace ${ENV_VAR} placeholders in config.yaml
+    with values loaded from the .env file.
+    """
+
+    if isinstance(obj, dict):
+        return {
+            k: _resolve_env(v)
+            for k, v in obj.items()
+        }
+
+    if isinstance(obj, list):
+        return [
+            _resolve_env(v)
+            for v in obj
+        ]
+
+    if isinstance(obj, str):
+
+        pattern = re.compile(r"\$\{([^}]+)\}")
+
+        def replace(match):
+
+            env_name = match.group(1)
+
+            value = os.getenv(env_name)
+
+            if value is None:
+                raise RuntimeError(
+                    f"Missing environment variable: {env_name}"
+                )
+
+            return value
+
+        return pattern.sub(replace, obj)
+
+    return obj
 
 
 def load_config():
 
-    with open(CONFIG_FILE,"r") as f:
-        return yaml.safe_load(f)
+    with open(CONFIG_FILE, "r", encoding="utf-8") as f:
 
+        config = yaml.safe_load(f)
 
+    return _resolve_env(config)
 
+def get_json(
+    self,
+    url: str,
+    headers=None,
+    params=None,
+    timeout=20,
+):
+
+    response = self.session.get(
+        url,
+        headers=headers,
+        params=params,
+        timeout=timeout,
+    )
+
+    response.raise_for_status()
+
+    return response.json()
 # -------------------------------------------------
 # LOGGING
 # -------------------------------------------------

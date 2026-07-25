@@ -1,121 +1,127 @@
 """
-storage/parquet.py
+Parquet storage backend for Quant Engine.
 
-Parquet file storage for datapoints.
-
-Saves collected data to parquet files for efficient
-columnar storage and analysis.
+Stores one Parquet file per day in data/parquet/.
 
 Author: Milo Norman
 """
 
 from __future__ import annotations
 
-import json
 import logging
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+import pyarrow as pa
+import pyarrow.parquet as pq
+
 logger = logging.getLogger("QuantEngine")
 
 PARQUET_DIR = Path("data/parquet")
+PARQUET_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def _serialise_row(row: dict[str, Any]) -> dict[str, Any]:
+    """
+    Convert unsupported objects into Parquet-compatible values.
+    """
+
+    clean = {}
+
+    for key, value in row.items():
+
+        if isinstance(value, datetime):
+            clean[key] = value.isoformat()
+
+        elif isinstance(value, (list, dict)):
+            # Store nested objects as JSON strings
+            import json
+            clean[key] = json.dumps(value)
+
+        else:
+            clean[key] = value
+
+    return clean
 
 
 def save_row(row: dict[str, Any]) -> bool:
-    """
-    Save a data row to parquet storage.
 
-    Parameters
-    ----------
-    row : dict
-        Data row with timestamp and features
-
-    Returns
-    -------
-    bool
-        True if saved successfully, False otherwise
-
-    Notes
-    -----
-    For now, this is a simple JSON-based storage.
-    In production, consider using:
-    - pandas.DataFrame.to_parquet()
-    - PyArrow parquet writer
-    """
     try:
-        # Create data directory if it doesn''t exist
-        PARQUET_DIR.mkdir(parents=True, exist_ok=True)
 
-        # Use timestamp to create daily files
         timestamp = row.get("timestamp")
-        if not timestamp:
-            logger.error("Cannot save row without timestamp")
+
+        if not isinstance(timestamp, datetime):
+            logger.error("Row missing valid timestamp.")
             return False
 
-        # Create daily parquet file name
-        if hasattr(timestamp, "date"):
-            date_str = timestamp.date().isoformat()
+        date_str = timestamp.date().isoformat()
+
+        file_path = PARQUET_DIR / f"data_{date_str}.parquet"
+
+        row = _serialise_row(row)
+
+        new_table = pa.Table.from_pylist([row])
+
+        if file_path.exists():
+
+            old_table = pq.read_table(file_path)
+
+            table = pa.concat_tables(
+                [old_table, new_table],
+                promote=True,
+            )
+
         else:
-            logger.error("Invalid timestamp format")
-            return False
 
-        file_path = PARQUET_DIR / f"data_{date_str}.jsonl"
+            table = new_table
 
-        # Append row as JSON line
-        with open(file_path, "a") as f:
-            # Convert datetime to ISO format for JSON serialization
-            row_copy = row.copy()
-            if isinstance(row_copy.get("timestamp"), datetime):
-                row_copy["timestamp"] = row_copy["timestamp"].isoformat()
+        pq.write_table(
+            table,
+            file_path,
+            compression="snappy",
+        )
 
-            json.dump(row_copy, f)
-            f.write("\n")
+        logger.info(
+            f"Saved row to {file_path.name} "
+            f"({table.num_rows} rows)"
+        )
 
-        logger.info(f"Saved row to {file_path.name}")
         return True
 
     except Exception as e:
-        logger.error(f"Failed to save row: {e}")
+
+        logger.exception(e)
+
         return False
 
 
-def load_rows(date: str | None = None) -> list[dict[str, Any]]:
-    """
-    Load rows from parquet storage.
+def load_rows(date: str | None = None):
 
-    Parameters
-    ----------
-    date : str, optional
-        ISO date string (YYYY-MM-DD). If None, load latest.
-
-    Returns
-    -------
-    list
-        List of data rows
-    """
     try:
+
         if date:
-            file_path = PARQUET_DIR / f"data_{date}.jsonl"
+
+            file_path = PARQUET_DIR / f"data_{date}.parquet"
+
         else:
-            # Get latest file
-            files = sorted(PARQUET_DIR.glob("data_*.jsonl"))
+
+            files = sorted(PARQUET_DIR.glob("data_*.parquet"))
+
             if not files:
                 return []
+
             file_path = files[-1]
 
         if not file_path.exists():
-            logger.warning(f"No data file found: {file_path}")
             return []
 
-        rows = []
-        with open(file_path, "r") as f:
-            for line in f:
-                if line.strip():
-                    rows.append(json.loads(line))
+        table = pq.read_table(file_path)
 
-        return rows
+        return table.to_pylist()
 
     except Exception as e:
-        logger.error(f"Failed to load rows: {e}")
+
+        logger.exception(e)
+
         return []

@@ -112,26 +112,22 @@ class BaseCollector(abc.ABC):
     # ------------------------------------------------------
 
     def get_json(
-
             self,
-
-            url: str,
-
-            headers: Optional[Dict] = None,
-
-            timeout: int = 20
-
-    ) -> Dict:
+            url,
+            headers=None,
+            params=None,
+            timeout=20,
+    ):
 
         response = self.session.get(
-
             url,
-
             headers=headers,
-
-            timeout=timeout
-
+            params=params,
+            timeout=timeout,
         )
+
+        print(response.status_code)
+        #print(response.text)
 
         response.raise_for_status()
 

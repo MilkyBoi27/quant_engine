@@ -143,20 +143,11 @@ class WeatherCollector(BaseCollector):
 
         url = self.BASE_URL
 
-        import urllib.parse
-
-        query_string = urllib.parse.urlencode({
-
-            "q": location,
-
-            "appid": self.api_key,
-
-            "units": "metric",
-
-        })
-
-        full_url = f"{url}?{query_string}"
-
-        response = self.get_json(full_url)
-
-        return response
+        response = self.get_json(
+            self.BASE_URL,
+            params={
+                "q": location,
+                "appid": self.api_key,
+                "units": "metric",
+            },
+        )

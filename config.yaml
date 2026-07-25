@@ -1,79 +1,300 @@
-# ==========================================================
-# Quant Trading Engine Configuration
-# ==========================================================
-
 project:
+  name: Quant Engine
+  version: 4.0
 
-  name: "Quant Trading Engine"
+engine:
+  interval_seconds: 60
 
-  version: "1.0.0"
-
-# ==========================================================
-# Database
-# ==========================================================
+  required_sources:
+    - alpaca
+    - fred
+    - news
 
 database:
+  path: data/market.db
 
-  path: "data/market.db"
-
-# ==========================================================
-# Data Collection
-# ==========================================================
+storage:
+  parquet_path: data/parquet
+  jsonl_path: data/jsonl
 
 collectors:
 
-  interval_minutes: 60
-
-  history_days: 3650
-
-# ==========================================================
-# API Configuration
-# API keys are loaded from .env
-# ==========================================================
-
-api:
-
-  alpha_vantage:
-
+  alpaca:
     enabled: true
+    api_key: ${ALPACA_API_KEY}
+    secret_key: ${ALPACA_SECRET_KEY}
 
-  finnhub:
+    symbols:
+      - SPY
+      - QQQ
+      - DIA
+      - IWM
+      - VTI
+      - NVDA
+      - AAPL
+      - MSFT
+      - AMZN
+      - META
+      - GOOGL
+      - TSLA
+      - AMD
+      - AVGO
+      - TSM
 
-    enabled: false
+    timeframe: 1Min
 
   fred:
+    enabled: true
+    api_key: ${FRED_API_KEY}
+
+    series:
+
+      fed_funds: FEDFUNDS
+
+      cpi: CPIAUCSL
+
+      core_cpi: CPILFESL
+
+      ppi: PPIACO
+
+      unemployment: UNRATE
+
+      payrolls: PAYEMS
+
+      gdp: GDP
+
+      real_gdp: GDPC1
+
+      recession_probability: RECPROUSM156N
+
+      industrial_production: INDPRO
+
+      retail_sales: RSAFS
+
+      consumer_sentiment: UMCSENT
+
+      mortgage30: MORTGAGE30US
+
+      treasury2y: DGS2
+
+      treasury10y: DGS10
+
+      treasury3m: TB3MS
+
+      vix: VIXCLS
+
+      dollar_index: DTWEXBGS
+
+      oil: DCOILWTICO
+
+      high_yield_spread: BAMLH0A0HYM2
+
+  news:
 
     enabled: true
 
-  newsapi:
+    api_key: ${NEWS_API_KEY}
 
-    enabled: false
+    language: en
 
-  coingecko:
+    page_size: 100
+
+    keywords:
+
+      - stock market
+      - Federal Reserve
+      - inflation
+      - interest rates
+      - recession
+      - earnings
+      - AI
+      - semiconductor
+      - Nvidia
+      - Microsoft
+      - Apple
+      - OpenAI
+      - China
+      - tariffs
+      - oil
+      - OPEC
+      - bond yields
+
+  weather:
 
     enabled: true
 
-  alpaca:
+    api_key: ${OPENWEATHER_API_KEY}
+
+    cities:
+
+      - London,UK
+
+      - New York,US
+
+      - Chicago,US
+
+      - Frankfurt,DE
+
+      - Tokyo,JP
+
+      - Shanghai,CN
+
+  github:
 
     enabled: true
-# ==========================================================
-# Feature Engineering
-# ==========================================================
+
+    token: ${GITHUB_TOKEN}
+
+    repositories:
+
+      - pytorch/pytorch
+
+      - tensorflow/tensorflow
+
+      - huggingface/transformers
+
+      - openai/openai-python
+
+      - microsoft/vscode
+
+      - pandas-dev/pandas
+
+      - numpy/numpy
+
+  sec:
+
+    enabled: true
+
+    user_agent: ${SEC_USER_AGENT}
+
+    companies:
+
+      AAPL: "0000320193"
+
+      NVDA: "0001045810"
+
+      MSFT: "0000789019"
+
+      META: "0001326801"
+
+      AMZN: "0001018724"
+
+      GOOGL: "0001652044"
+
+      TSLA: "0001318605"
+
+      AMD: "0000002488"
+
+  congress:
+
+    enabled: true
+
+  earnings:
+
+    enabled: true
+
+    symbols:
+
+      - AAPL
+
+      - NVDA
+
+      - MSFT
+
+      - META
+
+      - TSLA
+
+      - AMZN
+
+  crypto:
+
+    enabled: true
+
+    coins:
+
+      - bitcoin
+
+      - ethereum
+
+      - solana
+
+      - chainlink
+
+      - xrp
+
+  trends:
+
+    enabled: true
+
+    keywords:
+
+      - AI
+
+      - ChatGPT
+
+      - Nvidia
+
+      - recession
+
+      - inflation
+
+      - stock market
+
+      - Bitcoin
+
+  gdelt:
+
+    enabled: true
+
+    themes:
+
+      - ECON_INFLATION
+
+      - STOCK_MARKET
+
+      - RECESSION
+
+      - ENERGY
+
+      - WAR
+
+      - TECHNOLOGY
+
+      - SEMICONDUCTOR
+
+  rss:
+
+    enabled: true
+
+    feeds:
+
+      - https://feeds.bloomberg.com/markets/news.rss
+      - https://www.cnbc.com/id/100003114/device/rss/rss.html
+      - https://feeds.a.dj.com/rss/RSSMarketsMain.xml
+      - https://www.ft.com/rss/home
+
+  sentiment:
+
+    enabled: true
 
 features:
 
   technical:
 
     sma:
-
+      - 5
+      - 10
       - 20
       - 50
+      - 100
       - 200
 
     ema:
-
+      - 5
       - 12
       - 26
+      - 50
 
     rsi_period: 14
 
@@ -85,66 +306,12 @@ features:
 
       signal: 9
 
-# ==========================================================
-# Machine Learning Models
-# ==========================================================
+    bollinger:
 
-models:
+      period: 20
 
-  linear:
-
-    enabled: true
-
-  random_forest:
-
-    enabled: true
-
-    n_estimators: 200
-
-    max_depth: null
-
-    random_state: 42
-
-  xgboost:
-
-    enabled: true
-
-    n_estimators: 300
-
-    learning_rate: 0.05
-
-    max_depth: 6
-
-    random_state: 42
-
-# ==========================================================
-# Backtesting
-# ==========================================================
-
-backtesting:
-
-  initial_cash: 10000
-
-  buy_threshold: 0.005
-
-  sell_threshold: -0.005
-
-# ==========================================================
-# Logging
-# ==========================================================
+      std: 2
 
 logging:
 
   level: INFO
-
-# ==========================================================
-# Output
-# ==========================================================
-
-output:
-
-  save_predictions: true
-
-  save_backtests: true
-
-  save_feature_importance: true
